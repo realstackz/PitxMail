@@ -1,6 +1,8 @@
-# Pitxmail API Reference & Developer Guide
+# Pitxmail API Reference & Developer Guide (v1.0.0)
 
 Pitxmail is Pitacs' high-reliability transactional email infrastructure built on Cloudflare Workers, Cloudflare D1, and Cloudflare Email Sending, featuring automatic hybrid failover to/from Resend.
+
+> **Release Version:** `v1.0.0` · **Edge Runtime:** Cloudflare Workers · **Status:** Production Verified
 
 ---
 
@@ -8,20 +10,22 @@ Pitxmail is Pitacs' high-reliability transactional email infrastructure built on
 
 | Parameter | Value |
 | :--- | :--- |
+| **Release Version** | `v1.0.0` (`X-Pitxmail-Version: 1.0.0`) |
 | **Production URL** | `https://mail.pitx.uk` |
 | **API Base URL** | `https://mail.pitx.uk/api/v1` |
 | **Fallback URL** | `https://pitxmail.pitacsdev.workers.dev/api/v1` |
 | **Send Email** | `POST https://mail.pitx.uk/api/v1/emails` |
 | **Send Batch Emails** | `POST https://mail.pitx.uk/api/v1/emails/batch` (Up to 100 emails) |
 | **Open Tracking Pixel** | `GET https://mail.pitx.uk/api/v1/track/open/:id` (Public 1x1 GIF) |
-| **List Emails** | `GET https://mail.pitx.uk/api/v1/emails` |
+| **List Emails** | `GET https://mail.pitx.uk/api/v1/emails` (Supports `?status=opened` / `?opened=true`) |
 | **Email Detail** | `GET https://mail.pitx.uk/api/v1/emails/:id` |
 | **Retry Email** | `POST https://mail.pitx.uk/api/v1/emails/:id/retry` |
 | **Download EML** | `GET https://mail.pitx.uk/api/v1/emails/:id/eml` |
-| **Telemetry & Stats** | `GET https://mail.pitx.uk/api/v1/stats` |
-| **Suppressions** | `GET / POST / DELETE https://mail.pitx.uk/api/v1/suppressions` |
+| **Telemetry & Stats** | `GET https://mail.pitx.uk/api/v1/stats` (Includes `openRate`, `openedCount`) |
+| **Suppression Pre-check** | `GET https://mail.pitx.uk/api/v1/suppressions/check?email=...` |
+| **Suppressions List/Add** | `GET / POST / DELETE https://mail.pitx.uk/api/v1/suppressions` |
 | **Resend Webhook** | `POST https://mail.pitx.uk/api/webhooks/resend` |
-| **Health Check** | `GET https://mail.pitx.uk/health` (Public) |
+| **Health Check** | `GET https://mail.pitx.uk/health` (Public, returns `version: "1.0.0"`) |
 | **Verified Sender Domains** | `@pitx.uk`, `@pitacs.pitx.uk` |
 | **Authentication** | `Authorization: Bearer <PITXMAIL_API_KEY>` |
 

@@ -14,6 +14,7 @@ import {
   Globe,
   Terminal,
   RefreshCw,
+  Eye,
 } from "lucide-react";
 import { RoutingStatus } from "@/components/RoutingStatus";
 import { VolumeChart } from "@/components/VolumeChart";
@@ -23,6 +24,8 @@ interface StatsData {
   delivered: number;
   failed: number;
   accepted: number;
+  openedCount?: number;
+  openRate?: string;
   deliveryRate: string;
   volume24h: number;
   resendToday?: number;
@@ -85,6 +88,8 @@ export default function OverviewPage() {
           delivered: statsJson.delivered ?? 0,
           failed: statsJson.failed ?? 0,
           accepted: statsJson.accepted ?? 0,
+          openedCount: statsJson.openedCount ?? 0,
+          openRate: statsJson.openRate || "0.0%",
           deliveryRate: statsJson.deliveryRate || "100.0%",
           volume24h: statsJson.volume24h ?? 0,
           resendToday: statsJson.resendToday ?? 0,
@@ -139,7 +144,7 @@ export default function OverviewPage() {
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Total Outbound */}
         <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
@@ -163,6 +168,20 @@ export default function OverviewPage() {
           </div>
           <div className="mt-1 text-xs text-slate-500">
             {stats.delivered} delivered successfully
+          </div>
+        </div>
+
+        {/* Open Rate (Read Receipts) */}
+        <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
+            <span>Open Rate</span>
+            <Eye className="w-4 h-4 text-cyan-400" />
+          </div>
+          <div className="mt-3 text-2xl font-bold text-cyan-400 tracking-tight">
+            {stats.openRate || "0.0%"}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">
+            {stats.openedCount ?? 0} read receipts verified
           </div>
         </div>
 

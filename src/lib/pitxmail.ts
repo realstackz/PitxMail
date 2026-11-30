@@ -4,6 +4,8 @@
  * and automatic Cloudflare Email Routing failover.
  */
 
+export const PITXMAIL_VERSION = "1.0.0";
+
 export interface PitxmailOptions {
   apiKey: string;
   baseUrl?: string;
@@ -54,8 +56,9 @@ export interface PitxmailError {
 export interface EmailListParams {
   limit?: number;
   offset?: number;
-  status?: "delivered" | "submitted" | "failed" | "bounced" | "all";
+  status?: "delivered" | "submitted" | "failed" | "bounced" | "opened" | "all";
   provider?: "resend" | "cloudflare" | "all";
+  opened?: boolean; // Filter opened (true) vs unopened (false)
   since?: number;
   until?: number;
   q?: string; // Server-side search across to, subject, id
@@ -112,10 +115,13 @@ export interface EmailDetailResponse {
 }
 
 export interface StatsResponse {
+  version?: string;
   total: number;
   delivered: number;
   failed: number;
   accepted: number;
+  openedCount?: number;
+  openRate?: string;
   deliveryRate: string;
   volume24h: number;
   resendConfigured?: boolean;
@@ -133,6 +139,7 @@ export interface StatsResponse {
     resend: number;
     cloudflare: number;
     failed: number;
+    opened?: number;
   }>;
 }
 
@@ -164,6 +171,7 @@ export class Pitxmail {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.apiKey}`,
       "Content-Type": "application/json",
+      "X-Pitxmail-Client": `pitxmail-sdk-${PITXMAIL_VERSION}`,
       ...(init?.headers as Record<string, string> || {}),
     };
 
@@ -252,6 +260,7 @@ export class Pitxmail {
         if (params?.offset) query.append("offset", String(params.offset));
         if (params?.status && params.status !== "all") query.append("status", params.status);
         if (params?.provider && params.provider !== "all") query.append("provider", params.provider);
+        if (params?.opened !== undefined) query.append("opened", String(params.opened));
         if (params?.since) query.append("since", String(params.since));
         if (params?.until) query.append("until", String(params.until));
         const searchTerm = params?.q || params?.search;
@@ -327,6 +336,13 @@ export class Pitxmail {
     return {
       list: async (): Promise<{ data: SuppressionItem[]; count: number }> => {
         return this.fetchJson<{ data: SuppressionItem[]; count: number }>("/api/v1/suppressions");
+      },
+      check: async (
+        email: string
+      ): Promise<{ email: string; suppressed: boolean; reason: string | null; createdAt: number | null }> => {
+        return this.fetchJson<{ email: string; suppressed: boolean; reason: string | null; createdAt: number | null }>(
+          `/api/v1/suppressions/check?email=${encodeURIComponent(email)}`
+        );
       },
       create: async (email: string, reason = "manual"): Promise<SuppressionItem> => {
         return this.fetchJson<SuppressionItem>("/api/v1/suppressions", {

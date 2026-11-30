@@ -28,16 +28,19 @@ async function runTests() {
     }
   }
 
-  // Test 1: Public Health
-  await test("GET /health (Edge worker responsive)", async () => {
+  // Test 1: Public Health & Version v1.0.0 Sync
+  await test("GET /health (Edge worker responsive, v1.0.0 sync)", async () => {
     const res = await fetch(`${BASE_URL}/health`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data.status !== "ok") throw new Error(`Unexpected status: ${data.status}`);
+    if (data.version !== "1.0.0") throw new Error(`Expected version 1.0.0, got ${data.version}`);
+    const versionHeader = res.headers.get("x-pitxmail-version");
+    if (versionHeader !== "1.0.0") throw new Error(`Expected X-Pitxmail-Version: 1.0.0 header, got ${versionHeader}`);
   });
 
-  // Test 2: Live Statistics & Resend 99 Quota
-  await test("GET /api/v1/stats (Resend limit is 99, 14-day series)", async () => {
+  // Test 2: Live Statistics, Resend 99 Quota & Open Rate
+  await test("GET /api/v1/stats (Resend limit is 99, open rate metrics)", async () => {
     const res = await fetch(`${BASE_URL}/api/v1/stats`, {
       headers: { Authorization: `Bearer ${SESSION_TOKEN}` },
     });
@@ -45,6 +48,9 @@ async function runTests() {
     const data = await res.json();
     if (data.resendDailyLimit !== 99) {
       throw new Error(`Expected resendDailyLimit = 99, got ${data.resendDailyLimit}`);
+    }
+    if (typeof data.openedCount !== "number" || typeof data.openRate !== "string") {
+      throw new Error(`Expected openedCount (number) and openRate (string), got ${data.openedCount}, ${data.openRate}`);
     }
     if (!Array.isArray(data.series) || data.series.length === 0) {
       throw new Error("Missing or empty 14-day delivery series");
@@ -163,6 +169,46 @@ async function runTests() {
     const detailData = await detailRes.json();
     if (!detailData.message || typeof detailData.message.openedAt !== "number") {
       throw new Error(`Expected openedAt timestamp number, got: ${JSON.stringify(detailData.message?.openedAt)}`);
+    }
+  });
+
+  // Test 9: Pre-Flight Suppression Check API
+  await test("GET /api/v1/suppressions/check (Pre-flight suppression check)", async () => {
+    // Check known suppressed address
+    const supRes = await fetch(`${BASE_URL}/api/v1/suppressions/check?email=ftaylor1@pitacs.com`, {
+      headers: { Authorization: `Bearer ${SESSION_TOKEN}` },
+    });
+    if (!supRes.ok) throw new Error(`HTTP ${supRes.status}`);
+    const supData = await supRes.json();
+    if (supData.suppressed !== true) {
+      throw new Error(`Expected ftaylor1@pitacs.com to be suppressed, got: ${JSON.stringify(supData)}`);
+    }
+
+    // Check clean address
+    const cleanRes = await fetch(`${BASE_URL}/api/v1/suppressions/check?email=safe-clean-recipient@example.com`, {
+      headers: { Authorization: `Bearer ${SESSION_TOKEN}` },
+    });
+    if (!cleanRes.ok) throw new Error(`HTTP ${cleanRes.status}`);
+    const cleanData = await cleanRes.json();
+    if (cleanData.suppressed !== false) {
+      throw new Error(`Expected safe recipient not suppressed, got: ${JSON.stringify(cleanData)}`);
+    }
+  });
+
+  // Test 10: Filter Emails by Opened Read Receipts
+  await test("GET /api/v1/emails?status=opened (Filter opened emails)", async () => {
+    const res = await fetch(`${BASE_URL}/api/v1/emails?status=opened&limit=5`, {
+      headers: { Authorization: `Bearer ${SESSION_TOKEN}` },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data.data) || data.data.length === 0) {
+      throw new Error("Expected at least 1 opened email in filtered query");
+    }
+    for (const item of data.data) {
+      if (typeof item.openedAt !== "number" || item.openedAt <= 0) {
+        throw new Error(`Expected message ${item.id} to have valid openedAt, got: ${item.openedAt}`);
+      }
     }
   });
 

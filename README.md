@@ -1,7 +1,9 @@
-# Pitxmail ⚡
+# Pitxmail ⚡ `v1.0.0`
 
-> **Fast, Zero-Cost, Cloudflare-Native Email Infrastructure**  
+> **Fast, Zero-Cost, Cloudflare-Native Email Infrastructure (v1.0.0)**  
 > Built for internal Pitacs projects first, expanding into multi-tenant SaaS. A developer-first drop-in replacement for Resend, SendGrid, and Mailgun.
+> 
+> *Edge Version: `v1.0.0` · Cloudflare Workers · D1 Database · Resend Fallback*
 
 ---
 

@@ -90,9 +90,14 @@ export default function DashboardLayout({
               <Mail className="w-4 h-4 text-white" />
             </div>
             <div>
-              <span className="font-bold tracking-tight text-white text-base">Pitxmail</span>
-              <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                Pitacs
+              <div className="flex items-center space-x-1.5">
+                <span className="font-bold tracking-tight text-white text-base">Pitxmail</span>
+                <span className="text-[10px] font-mono font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
+                  v1.0.0
+                </span>
+              </div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Pitacs Cloud
               </span>
             </div>
           </div>
@@ -170,6 +175,15 @@ export default function DashboardLayout({
           >
             <LogOut className="w-4 h-4" />
           </button>
+        </div>
+
+        {/* Version & Sync indicator */}
+        <div className="px-4 py-2 bg-slate-950/90 border-t border-slate-900 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+          <span>Pitxmail v1.0.0</span>
+          <span className="flex items-center gap-1.5 text-emerald-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+            Synced
+          </span>
         </div>
       </aside>
 

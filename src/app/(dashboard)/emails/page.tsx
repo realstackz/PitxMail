@@ -528,6 +528,7 @@ export default function EmailsPage() {
           >
             <option value="all">All statuses</option>
             <option value="delivered">Delivered</option>
+            <option value="opened">Opened (Read receipt)</option>
             <option value="failed">Failed</option>
             <option value="bounced">Bounced</option>
             <option value="complained">Complained</option>

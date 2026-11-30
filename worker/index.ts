@@ -1,3 +1,5 @@
+export const PITXMAIL_VERSION = "1.0.0";
+
 export interface Env {
   DB: any; // Cloudflare D1 Database binding
   EMAIL: any; // Cloudflare Email Sending binding
@@ -268,6 +270,7 @@ function buildResponseHeaders(
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Pitxmail-Version": PITXMAIL_VERSION,
     ...extra,
   };
 
@@ -524,6 +527,7 @@ export default {
       return new Response(
         JSON.stringify({
           status: "ok",
+          version: PITXMAIL_VERSION,
           service: "Pitxmail Worker",
           environment: "cloudflare-edge",
           timestamp: new Date().toISOString(),
@@ -1158,6 +1162,14 @@ export default {
         }
 
         const deliveryRate = total > 0 ? ((delivered / total) * 100).toFixed(1) : "100.0";
+        const openedRow: any = await env.DB.prepare(
+          "SELECT count(*) as count FROM messages WHERE organisation_id = ? AND opened_at IS NOT NULL"
+        )
+          .bind(auth!.organisationId)
+          .first();
+        const openedCount = Number(openedRow?.count || 0);
+        const openRate = delivered > 0 ? ((openedCount / delivered) * 100).toFixed(1) : "0.0";
+
         const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
         const last24h: any = await env.DB.prepare(
           "SELECT count(*) as count FROM messages WHERE organisation_id = ? AND created_at >= ?"
@@ -1203,11 +1215,11 @@ export default {
           providerBreakdown[String(p.provider || "cloudflare")] = Number(p.count || 0);
         }
 
-        // 14-day daily series (UTC days), segmented by outcome/provider
+        // 14-day daily series (UTC days), segmented by outcome/provider and open tracking
         const dayMs = 24 * 60 * 60 * 1000;
         const seriesStart = startOfUtcDay - 13 * dayMs;
         const { results: seriesRows } = await env.DB.prepare(
-          "SELECT CAST(created_at / 86400000 AS INTEGER) as day, coalesce(provider, 'cloudflare') as provider, status, count(*) as count FROM messages WHERE organisation_id = ? AND created_at >= ? GROUP BY day, provider, status"
+          "SELECT CAST(created_at / 86400000 AS INTEGER) as day, coalesce(provider, 'cloudflare') as provider, status, count(*) as count, count(case when opened_at is not null then 1 end) as opened_count FROM messages WHERE organisation_id = ? AND created_at >= ? GROUP BY day, provider, status"
         )
           .bind(auth!.organisationId, seriesStart)
           .all();
@@ -1217,13 +1229,16 @@ export default {
           resend: 0,
           cloudflare: 0,
           failed: 0,
+          opened: 0,
         }));
         for (const r of seriesRows || []) {
           const idx = Number(r.day) - Math.floor(seriesStart / dayMs);
           if (idx < 0 || idx >= 14) continue;
           const c = Number(r.count || 0);
+          const o = Number((r as any).opened_count || 0);
           const bucket = series[idx];
           bucket.total += c;
+          bucket.opened += o;
           if (r.status === "failed" || r.status === "bounced" || r.status === "complained") bucket.failed += c;
           else if (r.provider === "resend") bucket.resend += c;
           else bucket.cloudflare += c;
@@ -1231,10 +1246,13 @@ export default {
 
         return new Response(
           JSON.stringify({
+            version: PITXMAIL_VERSION,
             total,
             delivered,
             failed,
             accepted,
+            openedCount,
+            openRate: `${openRate}%`,
             deliveryRate: `${deliveryRate}%`,
             volume24h: Number(last24h?.count || 0),
             resendConfigured: Boolean(env.RESEND_API_KEY),
@@ -1552,7 +1570,12 @@ export default {
         const binds: any[] = [auth!.organisationId];
 
         const statusFilter = url.searchParams.get("status");
-        if (statusFilter && statusFilter !== "all") {
+        const openedFilter = url.searchParams.get("opened");
+        if (statusFilter === "opened" || openedFilter === "true") {
+          where.push("opened_at IS NOT NULL");
+        } else if (openedFilter === "false") {
+          where.push("opened_at IS NULL");
+        } else if (statusFilter && statusFilter !== "all") {
           where.push("status = ?");
           binds.push(statusFilter);
         }
@@ -1908,6 +1931,45 @@ export default {
         return new Response(JSON.stringify({ data: mapped, count: mapped.length }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      } catch (err: any) {
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // 9c-2. GET /api/v1/suppressions/check (Pre-flight check if address is suppressed)
+    if (url.pathname === "/api/v1/suppressions/check" && request.method === "GET") {
+      if (!hasScope(auth!, "emails:read")) {
+        return new Response(JSON.stringify({ error: "Insufficient API key scope" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      try {
+        const email = (url.searchParams.get("email") || "").trim().toLowerCase();
+        if (!email) {
+          return new Response(JSON.stringify({ error: "Missing 'email' query parameter" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const row: any = await env.DB.prepare(
+          "SELECT id, reason, created_at FROM suppressions WHERE lower(email) = ? LIMIT 1"
+        )
+          .bind(email)
+          .first();
+
+        return new Response(
+          JSON.stringify({
+            email,
+            suppressed: Boolean(row),
+            reason: row?.reason || null,
+            createdAt: row?.created_at || null,
+          }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       } catch (err: any) {
         return new Response(JSON.stringify({ error: err.message }), {
           status: 500,
@@ -2493,6 +2555,7 @@ export default {
     return new Response(
       JSON.stringify({
         service: "Pitxmail Cloudflare Worker Edge API",
+        version: PITXMAIL_VERSION,
         endpoints: {
           send: "POST /api/v1/emails",
           batch: "POST /api/v1/emails/batch",
@@ -2501,6 +2564,7 @@ export default {
           detail: "GET /api/v1/emails/:id",
           retry: "POST /api/v1/emails/:id/retry",
           stats: "GET /api/v1/stats",
+          suppressionCheck: "GET /api/v1/suppressions/check?email=...",
           domains: "GET /api/v1/domains",
           apiKeys: "GET /api/v1/api-keys",
           health: "GET /health",
