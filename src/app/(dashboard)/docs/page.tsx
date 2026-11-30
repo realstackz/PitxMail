@@ -311,8 +311,8 @@ func SendEmail(to string, subject string, html string) error {
       {/* Code Snippets by Language */}
       <div className="rounded-2xl bg-slate-900/60 border border-slate-800 overflow-hidden">
         {/* Language Tabs */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-slate-800 bg-slate-950/40">
-          <div className="flex items-center space-x-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-800 bg-slate-950/40">
+          <div className="flex items-center space-x-1 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto">
             {[
               { id: "ts", label: "TypeScript SDK" },
               { id: "resend", label: "Resend Drop-In" },

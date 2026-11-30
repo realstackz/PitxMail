@@ -110,7 +110,7 @@ export default function ApiUsagePage() {
   return (
     <div className="space-y-8 max-w-5xl">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-blue-400">
             <Activity className="w-4 h-4" />
@@ -122,7 +122,7 @@ export default function ApiUsagePage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             onClick={loadData}
             disabled={loading}

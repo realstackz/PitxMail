@@ -118,14 +118,14 @@ export default function OverviewPage() {
   return (
     <div className="space-y-8">
       {/* Top Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Dashboard Overview</h1>
           <p className="text-sm text-slate-400 mt-1">
             Real-time delivery health, outbound volume, and project activity.
           </p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 shrink-0">
           <button
             onClick={fetchData}
             className="p-2 text-slate-400 hover:text-slate-200 bg-slate-900 border border-slate-800 rounded-lg hover:bg-slate-800 transition"

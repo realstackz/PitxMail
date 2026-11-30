@@ -62,7 +62,7 @@ export function VolumeChart({
           <h3 className="text-sm font-semibold text-white">Outbound volume · last 14 days</h3>
           <span className="text-[11px] text-slate-500 font-mono">{totals.total} total</span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] text-slate-400">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-sm bg-violet-500" /> Resend ({totals.resend})
           </span>

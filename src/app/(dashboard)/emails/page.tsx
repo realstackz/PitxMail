@@ -456,7 +456,7 @@ export default function EmailsPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setLive((v) => !v)}
             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
@@ -722,11 +722,11 @@ export default function EmailsPage() {
           onClick={closeDetail}
         >
           <div
-            className="w-full max-w-2xl bg-black border-l border-neutral-800 p-6 flex flex-col h-full shadow-2xl space-y-5 overflow-y-auto"
+            className="w-full max-w-2xl bg-black border-l border-neutral-800 p-4 sm:p-6 flex flex-col h-full shadow-2xl space-y-5 overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Hero */}
-            <div className="flex items-start justify-between border-b border-neutral-800 pb-5">
+            <div className="flex items-start justify-between border-b border-neutral-800 pb-4 sm:pb-5 gap-3">
               <div className="flex items-center space-x-3.5 min-w-0">
                 <div
                   className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border shadow-lg ${
@@ -777,7 +777,7 @@ export default function EmailsPage() {
             </div>
 
             {/* Metadata */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-neutral-950 border border-neutral-800/80 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3 sm:p-4 rounded-xl bg-neutral-950 border border-neutral-800/80 text-xs">
               <div className="min-w-0">
                 <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 block">From</span>
                 <span className="font-mono text-neutral-200 truncate block mt-0.5" title={selectedEmail.fromAddress}>

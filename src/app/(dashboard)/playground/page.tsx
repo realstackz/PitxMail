@@ -100,14 +100,14 @@ export default function PlaygroundPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Email Playground</h1>
           <p className="text-sm text-slate-400 mt-1">
             Test live email dispatches, render HTML templates, and simulate delivery outcomes.
           </p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => loadTemplate("approval")}
             className="px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 transition"
